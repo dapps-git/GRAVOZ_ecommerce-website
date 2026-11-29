@@ -103,8 +103,11 @@ function buildSectionItemsFromCatalog(products: any[], flagField: string, limit 
       const imgs: string[] = Array.isArray(p.imageUrls) ? p.imageUrls : [];
       const mainImg = imgs[0] || '/products/placeholder.svg';
       const insetImg = imgs[1] || mainImg;
-      const price = p.discountPrice && p.discountPrice > 0 ? p.discountPrice : p.price;
-      const origPrice = p.price !== price ? p.price : undefined;
+      const mrp = Number(p.price || 0);
+      const disc = Number(p.discountPrice || 0);
+      const hasDisc = disc > 0 && disc < mrp;
+      const price = hasDisc ? disc : mrp;
+      const origPrice = hasDisc ? mrp : undefined;
 
       const sizes = Array.isArray(p.sizeAvailability) && p.sizeAvailability.length > 0
         ? p.sizeAvailability.map((s: any) => ({ size: String(s.size), isAvailable: Boolean(s.isAvailable) }))
@@ -125,6 +128,8 @@ function buildSectionItemsFromCatalog(products: any[], flagField: string, limit 
         colors: mapColorSwatches(p),
         linkUrl: `/products/${p.slug || p._id}`,
         productId: p._id,
+        rating: Number(p.rating || 0),
+        reviewsCount: Number(p.reviewsCount || 0),
         isAvailable: (p.stock || 0) > 0,
         displayOrder: 0,
       };
@@ -164,8 +169,11 @@ function formatProductDetailRecord(
     collectedImages.push({ url: '/products/placeholder.svg', alt: product.name });
   }
 
-  const finalSellingPrice = product.discountPrice && product.discountPrice > 0 ? product.discountPrice : (product.price || 0);
-  const originalMrpPrice = product.discountPrice && product.discountPrice > 0 ? (product.price || product.discountPrice) : (product.originalPrice || product.price || 0);
+  const rawPrice = Number(product.price || 0);
+  const rawDisc = Number(product.discountPrice || 0);
+  const hasDisc = rawDisc > 0 && rawDisc < rawPrice;
+  const finalSellingPrice = hasDisc ? rawDisc : rawPrice;
+  const originalMrpPrice = hasDisc ? rawPrice : 0;
 
   const additionalInfoObj: Record<string, string> = {
     'Material': product.material || 'Genuine Artisan Leather',
@@ -232,8 +240,8 @@ function formatProductDetailRecord(
     categoryName: resolvedCategoryName,
     price: finalSellingPrice,
     originalPrice: originalMrpPrice,
-    rating: product.rating || 5.0,
-    reviewsCount: product.reviewsCount || 0,
+    rating: Number(product.rating || 0),
+    reviewsCount: Number(product.reviewsCount || 0),
     images: collectedImages,
     features: formattedFeatures,
     additionalInfo: product.additionalInfo || additionalInfoObj,
@@ -356,9 +364,12 @@ async function fetchFreshSnapshot(): Promise<StorefrontCatalogSnapshot> {
       ? formattedDetail.addons.filter((a: any) => typeof a === 'object' && a !== null && a._id && a.isActive !== false)
       : [];
     const pReviews = reviewsByProductId.get(pid) || [];
-    const avgRating = pReviews.length
-      ? Math.round((pReviews.reduce((s: number, r: any) => s + r.rating, 0) / pReviews.length) * 10) / 10
-      : (formattedDetail.rating || 5.0);
+    const realReviewsCount = pReviews.length;
+    const avgRating = realReviewsCount > 0
+      ? Math.round((pReviews.reduce((s: number, r: any) => s + r.rating, 0) / realReviewsCount) * 10) / 10
+      : 0;
+    formattedDetail.rating = avgRating;
+    formattedDetail.reviewsCount = realReviewsCount;
 
     const detailEntry: ProductDetailSnapshot = {
       ...JSON.parse(
@@ -415,6 +426,9 @@ async function fetchFreshSnapshot(): Promise<StorefrontCatalogSnapshot> {
       const img1 = sm.mainUrl || imageUrls[0] || '';
       const img2 = sm.thumbnailUrl || imageUrls[1] || img1;
       const img3 = sm.lifestyleUrl || (typeof rawImgs[2] === 'string' ? rawImgs[2] : rawImgs[2]?.url) || img1;
+      const mrp = Number(p.price || 0);
+      const disc = Number(p.discountPrice || 0);
+      const hasDuoDisc = disc > 0 && disc < mrp;
       bannerMap[duoSlot] = {
         slot: duoSlot,
         name: String(p.name || ''),
@@ -424,8 +438,8 @@ async function fetchFreshSnapshot(): Promise<StorefrontCatalogSnapshot> {
         imageUrl: String(img1),
         thumbnailUrl: String(img2),
         lifestyleUrl: String(img3),
-        price: Number(p.discountPrice || p.price || 0),
-        originalPrice: Number(p.price || 0),
+        price: hasDuoDisc ? disc : mrp,
+        originalPrice: hasDuoDisc ? mrp : 0,
         productId: String(p._id),
         linkUrl: `/products/${p.slug || p._id}`,
         sizes: Array.isArray(p.sizes) && p.sizes.length > 0 ? p.sizes.map(String) : ['5', '6', '7', '8', '9', '10'],
@@ -466,8 +480,8 @@ async function fetchFreshSnapshot(): Promise<StorefrontCatalogSnapshot> {
       isLatest: Boolean(p.isLatest),
       badge: p.badge ? String(p.badge) : '',
       noReturnRefundExchange: Boolean(p.noReturnRefundExchange),
-      rating: Number(p.rating ?? 5.0),
-      reviewsCount: Number(p.reviewsCount ?? 0),
+      rating: avgRating,
+      reviewsCount: realReviewsCount,
     };
   });
 
@@ -726,10 +740,13 @@ export async function resolveFormattedProductById(id: string): Promise<any | nul
         _id: banner.slot,
         name: banner.title || "Women's Casual Comfort Sandals",
         brand: 'Gravoz',
-        price: banner.price || 1399,
-        originalPrice: banner.originalPrice || 1429,
-        rating: 5.0,
-        reviewsCount: 38,
+        price: Number(banner.price || 0),
+        originalPrice:
+          banner.originalPrice && Number(banner.originalPrice) > Number(banner.price || 0)
+            ? Number(banner.originalPrice)
+            : 0,
+        rating: 0,
+        reviewsCount: 0,
         targetAudience: banner.slot.includes('women') || (banner.title && banner.title.toLowerCase().includes('women')) ? 'Women' : 'Men',
         subCategory: 'Casual Sandals',
         stock: 45,
@@ -792,7 +809,7 @@ async function fetchSingleProductDetailUncached(cleanId: string): Promise<Omit<P
     return {
       product: null,
       reviews: [],
-      avgRating: 4.8,
+      avgRating: 0,
       addons: [],
       hasServerData: false,
     };
@@ -815,7 +832,9 @@ async function fetchSingleProductDetailUncached(cleanId: string): Promise<Omit<P
   const reviewsList = Array.isArray(reviewsRaw) ? reviewsRaw : [];
   const avgRating = reviewsList.length
     ? Math.round((reviewsList.reduce((s: number, r: any) => s + r.rating, 0) / reviewsList.length) * 10) / 10
-    : (formattedProduct.rating || 5.0);
+    : 0;
+  formattedProduct.rating = avgRating;
+  formattedProduct.reviewsCount = reviewsList.length;
 
   return JSON.parse(
     JSON.stringify({
@@ -869,7 +888,7 @@ export async function getProductDetailData(id: string): Promise<Omit<ProductDeta
 
     const cleanId = decodeURIComponent(id || '').trim();
     if (!cleanId) {
-      return { product: null, reviews: [], avgRating: 4.8, addons: [], hasServerData: false };
+      return { product: null, reviews: [], avgRating: 0, addons: [], hasServerData: false };
     }
 
     const now = Date.now();
@@ -901,11 +920,52 @@ export async function getProductDetailData(id: string): Promise<Omit<ProductDeta
     return {
       product: null,
       reviews: [],
-      avgRating: 4.8,
+      avgRating: 0,
       addons: [],
       hasServerData: false,
     };
   }
+}
+
+export function invalidateStorefrontCaches() {
+  global.storefrontSnapshotCache = undefined;
+  global.storefrontSnapshotPromise = undefined;
+  global.storefrontProductDetailCache?.clear();
+}
+
+export async function getLiveReviewStatsMap(
+  productIds: Array<string | mongoose.Types.ObjectId | undefined | null>
+): Promise<Map<string, { rating: number; reviewsCount: number }>> {
+  const resultMap = new Map<string, { rating: number; reviewsCount: number }>();
+  const objectIds: mongoose.Types.ObjectId[] = [];
+  for (const rawId of productIds) {
+    if (!rawId) continue;
+    const strId = String(rawId);
+    if (mongoose.Types.ObjectId.isValid(strId)) {
+      objectIds.push(new mongoose.Types.ObjectId(strId));
+    }
+  }
+  if (objectIds.length === 0) return resultMap;
+
+  const stats = await Review.aggregate([
+    { $match: { status: 'approved', product: { $in: objectIds } } },
+    {
+      $group: {
+        _id: '$product',
+        avg: { $avg: '$rating' },
+        count: { $sum: 1 },
+      },
+    },
+  ]);
+
+  for (const row of stats || []) {
+    if (!row?._id) continue;
+    resultMap.set(String(row._id), {
+      rating: Math.round(Number(row.avg || 0) * 10) / 10,
+      reviewsCount: Number(row.count || 0),
+    });
+  }
+  return resultMap;
 }
 
 export async function getAllActiveProductRouteParams(): Promise<string[]> {

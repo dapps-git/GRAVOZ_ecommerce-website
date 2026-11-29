@@ -4,8 +4,8 @@ import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import ProductImage from '@/components/ProductImage';
-import { Star, Heart } from 'lucide-react';
-import { getProductRating } from '@/lib/ratingUtils';
+import ProductRatingRow from '@/components/ProductRatingRow';
+import { Heart } from 'lucide-react';
 import { useWishlist } from '@/context/WishlistContext';
 
 interface ApiProduct {
@@ -29,6 +29,7 @@ interface MappedProduct {
   price: number;
   originalPrice: number;
   rating: number;
+  reviewsCount?: number;
   imageUrl: string;
   images?: string[];
   href: string;
@@ -109,13 +110,17 @@ export default function DynamicProductSection({
             const allImgs: string[] = Array.isArray(p.images) && p.images.length > 0
               ? p.images.map((im: any) => (typeof im === 'string' ? im : im.url)).filter(Boolean)
               : [(typeof p.images?.[0] === 'string' ? p.images[0] : p.images?.[0]?.url) || '/products/placeholder.svg'];
+            const mrp = Number(p.price || 0);
+            const disc = Number(p.discountPrice || 0);
+            const hasDisc = disc > 0 && disc < mrp;
             return {
               id: p._id || `fallback-${idx}`,
               title: p.name || 'Gravoz Footwear',
               brand: typeof p.brand === 'object' && p.brand !== null ? (p.brand as any).name || 'Gravoz' : (p.brand || 'Gravoz'),
-              price: p.discountPrice || p.price || 1399,
-              originalPrice: p.price || p.originalPrice || 1429,
-              rating: p.rating ?? 5.0,
+              price: hasDisc ? disc : mrp,
+              originalPrice: hasDisc ? mrp : 0,
+              rating: Number(p.rating || 0),
+              reviewsCount: Number((p as any).reviewsCount || 0),
               imageUrl: allImgs[0] || '/products/placeholder.svg',
               images: allImgs,
               href: `/products/${p.slug || p._id}`,
@@ -338,19 +343,8 @@ function DynamicGridCard({
           {product.title}
         </h3>
 
-        {/* Star Rating */}
-        {(() => {
-          const { rating, reviewsCount } = getProductRating(product);
-          return (
-            <div className="flex items-center gap-1 text-[10px] sm:text-[11px] text-slate-500 font-normal">
-              <Star className="w-3.5 h-3.5 text-[#F37021] fill-[#F37021]" strokeWidth={1.5} />
-              <span className="font-normal text-slate-700">{rating.toFixed(1)}</span>
-              <span className="text-slate-400 font-light">
-                ({reviewsCount})
-              </span>
-            </div>
-          );
-        })()}
+        {/* Real Dynamic Star Rating */}
+        <ProductRatingRow rating={product.rating} reviewsCount={product.reviewsCount} />
 
         {/* Price with Discount */}
         <div className="flex items-baseline gap-1.5 pt-0.5">

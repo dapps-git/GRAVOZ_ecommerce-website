@@ -1,1 +1,3 @@
-export { default, revalidate, dynamicParams, generateStaticParams } from '@/app/products/[id]/page';
+export const revalidate = 60;
+export const dynamicParams = true;
+export { default, generateStaticParams } from '@/app/products/[id]/page';

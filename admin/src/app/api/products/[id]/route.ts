@@ -48,6 +48,11 @@ export async function PUT(req: NextRequest, props: { params: Promise<{ id: strin
     const chosenSlot = spotlightSlot !== undefined ? spotlightSlot : featureInDuoSlot;
 
     const updatePayload: any = { ...updateData };
+    if (updatePayload.price !== undefined && updatePayload.discountPrice !== undefined) {
+      const mrp = Number(updatePayload.price);
+      const disc = Number(updatePayload.discountPrice);
+      updatePayload.discountPrice = disc > 0 && disc < mrp ? disc : 0;
+    }
     if (chosenSlot !== undefined) {
       updatePayload.spotlightSlot = chosenSlot === 'none' || !chosenSlot ? 'none' : chosenSlot;
       updatePayload.featureInDuoSlot = chosenSlot === 'none' || !chosenSlot ? '' : chosenSlot;
@@ -127,8 +132,14 @@ export async function PUT(req: NextRequest, props: { params: Promise<{ id: strin
           $set: {
             productId: updatedProduct._id.toString(),
             title: updatedProduct.name,
-            price: updatedProduct.discountPrice || updatedProduct.price,
-            originalPrice: updatedProduct.price,
+            price:
+              updatedProduct.discountPrice && updatedProduct.discountPrice > 0 && updatedProduct.discountPrice < updatedProduct.price
+                ? updatedProduct.discountPrice
+                : updatedProduct.price,
+            originalPrice:
+              updatedProduct.discountPrice && updatedProduct.discountPrice > 0 && updatedProduct.discountPrice < updatedProduct.price
+                ? updatedProduct.price
+                : 0,
             linkUrl: `/products/${updatedProduct.slug || updatedProduct._id}`,
             imageUrl: p1,
             thumbnailUrl: p2,
@@ -157,8 +168,14 @@ export async function PUT(req: NextRequest, props: { params: Promise<{ id: strin
         {
           $set: {
             title: updatedProduct.name,
-            price: updatedProduct.discountPrice || updatedProduct.price,
-            originalPrice: updatedProduct.price,
+            price:
+              updatedProduct.discountPrice && updatedProduct.discountPrice > 0 && updatedProduct.discountPrice < updatedProduct.price
+                ? updatedProduct.discountPrice
+                : updatedProduct.price,
+            originalPrice:
+              updatedProduct.discountPrice && updatedProduct.discountPrice > 0 && updatedProduct.discountPrice < updatedProduct.price
+                ? updatedProduct.price
+                : 0,
             linkUrl: `/products/${updatedProduct.slug || updatedProduct._id}`,
             imageUrl: p1,
             thumbnailUrl: p2,

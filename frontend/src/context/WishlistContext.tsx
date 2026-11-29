@@ -9,6 +9,8 @@ export interface WishlistItem {
   title: string;
   price: number;
   originalPrice?: number;
+  rating?: number;
+  reviewsCount?: number;
   imageUrl: string;
   size?: string;
   color?: string;

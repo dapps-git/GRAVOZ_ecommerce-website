@@ -715,14 +715,20 @@ export default function ProductsPage() {
                       <td className="py-3.5 pr-4 pl-3 whitespace-nowrap text-center">
                         <div className="flex items-center justify-center gap-1">
                           {/* View Live on Storefront */}
-                          <Link
-                            href={`${process.env.NEXT_PUBLIC_STORE_URL || ''}/products/${p.slug || p._id}`}
+                          <a
+                            href={`${
+                              typeof window !== 'undefined' &&
+                              (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+                                ? `${window.location.protocol}//${window.location.hostname}:3000`
+                                : process.env.NEXT_PUBLIC_STORE_URL || 'https://www.sercherstore.com'
+                            }/products/${p.slug || p._id}`}
                             target="_blank"
+                            rel="noopener noreferrer"
                             title="Preview on Store"
                             className="w-8 h-8 rounded-lg border border-slate-200 hover:border-[#F37021] hover:bg-[#FFF3EB] text-slate-600 hover:text-[#F37021] flex items-center justify-center transition-colors cursor-pointer"
                           >
                             <Eye className="w-3.5 h-3.5" />
-                          </Link>
+                          </a>
 
                           {/* Edit Product */}
                           <Link

@@ -412,7 +412,7 @@ export async function POST(req: NextRequest) {
         category: categoryId,
         subCategory,
         price,
-        discountPrice: discountPrice && discountPrice < price ? discountPrice : undefined,
+        discountPrice: discountPrice && discountPrice > 0 && discountPrice < price ? discountPrice : 0,
         stock,
         sizes: sizes.length ? sizes : ['6', '7', '8', '9', '10', '11'],
         sizeAvailability,

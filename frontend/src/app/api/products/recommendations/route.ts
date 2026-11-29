@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 import { connectDB } from '@/lib/db';
 import { Product } from '@/models/Product';
+import { getLiveReviewStatsMap } from '@/lib/storefront-data';
 
 interface ContextProduct {
   id?: string;
@@ -284,7 +285,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Score and rank all candidate products based on full taste profile
-    const scored = candidateProducts
+    const topScored = candidateProducts
       .map((p) => ({
         product: p,
         score: scoreProduct(p, signals),
@@ -292,6 +293,21 @@ export async function POST(req: NextRequest) {
       .sort((a, b) => b.score - a.score)
       .slice(0, limit)
       .map(({ product }) => product);
+
+    const reviewStats = await getLiveReviewStatsMap(topScored.map((p: any) => p._id));
+    const scored = topScored.map((p: any) => {
+      const stats = reviewStats.get(String(p._id));
+      const mrp = Number(p.price || 0);
+      const disc = Number(p.discountPrice || 0);
+      const hasDisc = disc > 0 && disc < mrp;
+      return {
+        ...p,
+        price: hasDisc ? disc : mrp,
+        originalPrice: hasDisc ? mrp : undefined,
+        rating: stats ? stats.rating : 0,
+        reviewsCount: stats ? stats.reviewsCount : 0,
+      };
+    });
 
     return NextResponse.json({
       success: true,

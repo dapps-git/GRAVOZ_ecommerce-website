@@ -219,7 +219,10 @@ export async function POST(req: NextRequest) {
       itemType: itemType || 'Shoe',
       images: validImages,
       price: Number(price),
-      discountPrice: discountPrice ? Number(discountPrice) : undefined,
+      discountPrice:
+        discountPrice && Number(discountPrice) > 0 && Number(discountPrice) < Number(price)
+          ? Number(discountPrice)
+          : 0,
       gst: gst ? Number(gst) : 12,
       stock: Number(stock),
       sizes: sizes || ['6', '7', '8', '9', '10', '11'],

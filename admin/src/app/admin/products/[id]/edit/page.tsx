@@ -91,8 +91,8 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
 
   // 2. Pricing & Inventory
   const [price, setPrice] = useState('');
-  const [discountPercent, setDiscountPercent] = useState('');
-  const [discountPrice, setDiscountPrice] = useState('');
+  const [discountPercent, setDiscountPercent] = useState('0');
+  const [discountPrice, setDiscountPrice] = useState('0');
   const [stock, setStock] = useState('0');
   const [gst, setGst] = useState('12');
 
@@ -192,6 +192,8 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
     if (numPrice > 0 && numPercent > 0) {
       const calculatedSale = Math.round(numPrice * (1 - numPercent / 100));
       setDiscountPrice(calculatedSale.toString());
+    } else {
+      setDiscountPrice('0');
     }
   };
 
@@ -199,13 +201,11 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
     setDiscountPercent(val);
     const numPercent = Number(val);
     const numPrice = Number(price);
-    if (numPrice > 0) {
-      if (numPercent > 0) {
-        const calculatedSale = Math.round(numPrice * (1 - numPercent / 100));
-        setDiscountPrice(calculatedSale.toString());
-      } else {
-        setDiscountPrice('');
-      }
+    if (numPrice > 0 && numPercent > 0 && numPercent < 100) {
+      const calculatedSale = Math.round(numPrice * (1 - numPercent / 100));
+      setDiscountPrice(calculatedSale.toString());
+    } else {
+      setDiscountPrice('0');
     }
   };
 
@@ -216,8 +216,8 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
     if (numPrice > 0 && numSale > 0 && numSale < numPrice) {
       const calculatedPercent = Math.round(((numPrice - numSale) / numPrice) * 100);
       setDiscountPercent(calculatedPercent.toString());
-    } else if (!val) {
-      setDiscountPercent('');
+    } else {
+      setDiscountPercent('0');
     }
   };
 
@@ -263,9 +263,12 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
           setDescription(p.description || '');
           setFeatures(p.features || '');
           setPrice(p.price?.toString() || '');
-          setDiscountPrice(p.discountPrice?.toString() || '');
-          if (p.price && p.discountPrice && p.discountPrice < p.price) {
+          if (p.price && p.discountPrice && p.discountPrice > 0 && p.discountPrice < p.price) {
+            setDiscountPrice(p.discountPrice.toString());
             setDiscountPercent(Math.round(((p.price - p.discountPrice) / p.price) * 100).toString());
+          } else {
+            setDiscountPrice('0');
+            setDiscountPercent('0');
           }
           setGst(p.gst?.toString() || '12');
           setStock(p.stock?.toString() || '0');
@@ -553,6 +556,16 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
         stock: parsedStock > 0 ? Math.ceil(parsedStock / (selectedSizes.length || 1)) : 0,
       }));
 
+      const numPrice = Number(price);
+      if (!numPrice || numPrice <= 0) {
+        setError('Please enter a valid Regular Price / MRP.');
+        setActiveTab(2);
+        setLoading(false);
+        return;
+      }
+      const numSale = Number(discountPrice);
+      const validDiscountPrice = numSale > 0 && numSale < numPrice ? numSale : 0;
+
       const res = await fetch(`/api/products/${resolvedParams.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -566,8 +579,8 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
           itemType,
           description,
           features,
-          price: Number(price) || 1999,
-          discountPrice: discountPrice ? Number(discountPrice) : undefined,
+          price: numPrice,
+          discountPrice: validDiscountPrice,
           gst: Number(gst) || 12,
           stock: parsedStock,
           sizes: selectedSizes,
@@ -1858,9 +1871,9 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
                       </p>
                       <div className="flex items-baseline gap-1.5 flex-shrink-0">
                         <span className="text-xs font-bold text-[#F37021]">
-                          ₹{discountPrice || price || 0}
+                          ₹{Number(discountPrice) > 0 && Number(discountPrice) < Number(price) ? discountPrice : (price || 0)}
                         </span>
-                        {discountPrice && Number(discountPrice) < Number(price) && (
+                        {Number(discountPrice) > 0 && Number(discountPrice) < Number(price) && (
                           <span className="text-[10px] text-slate-400 line-through">₹{price}</span>
                         )}
                       </div>
@@ -2212,7 +2225,9 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-400">Base Price:</span>
-                <span className="font-medium text-slate-900">₹{discountPrice || price || '0'}</span>
+                <span className="font-medium text-slate-900">
+                  ₹{Number(discountPrice) > 0 && Number(discountPrice) < Number(price) ? discountPrice : (price || '0')}
+                </span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-400">Stock:</span>

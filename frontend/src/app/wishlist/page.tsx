@@ -11,14 +11,13 @@ import { useWishlist } from '@/context/WishlistContext';
 import { useCart } from '@/context/CartContext';
 import {
   Heart,
-  Star,
   ShoppingBag,
   ShieldCheck,
   RotateCcw,
   Headphones,
   Check,
 } from 'lucide-react';
-import { getProductRating } from '@/lib/ratingUtils';
+import ProductRatingRow from '@/components/ProductRatingRow';
 
 interface RecentProduct {
   _id: string;
@@ -159,17 +158,12 @@ export default function WishlistPage() {
                         {item.title}
                       </Link>
 
-                      {/* Star Rating */}
-                      {(() => {
-                        const { rating, reviewsCount } = getProductRating(item);
-                        return (
-                          <div className="flex items-center gap-1 text-[11px] text-slate-600">
-                            <Star className="w-3.5 h-3.5 text-[#F37021] fill-[#F37021]" strokeWidth={1.5} />
-                            <span className="font-bold text-slate-800">{rating.toFixed(1)}</span>
-                            <span className="text-slate-400 font-normal">({reviewsCount})</span>
-                          </div>
-                        );
-                      })()}
+                      {/* Real Dynamic Star Rating */}
+                      <ProductRatingRow
+                        rating={item.rating}
+                        reviewsCount={item.reviewsCount}
+                        className="text-[11px] text-slate-600"
+                      />
 
                       {/* Price */}
                       <div className="pt-0.5">
@@ -308,17 +302,8 @@ export default function WishlistPage() {
                       {prod.name}
                     </h3>
 
-                    {/* Star Rating */}
-                    {(() => {
-                      const { rating, reviewsCount } = getProductRating(prod);
-                      return (
-                        <div className="flex items-center gap-1 text-[10px] sm:text-[11px] text-slate-500 font-normal">
-                          <Star className="w-3.5 h-3.5 text-[#F37021] fill-[#F37021]" strokeWidth={1.5} />
-                          <span className="font-normal text-slate-700">{rating.toFixed(1)}</span>
-                          <span className="text-slate-400 font-light">({reviewsCount})</span>
-                        </div>
-                      );
-                    })()}
+                    {/* Real Dynamic Star Rating */}
+                    <ProductRatingRow rating={prod.rating} reviewsCount={prod.reviewsCount} />
 
                     {/* Price */}
                     <div className="flex items-baseline gap-1.5 pt-0.5">

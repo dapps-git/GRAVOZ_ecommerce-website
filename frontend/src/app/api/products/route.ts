@@ -3,6 +3,7 @@ import { connectDB } from '@/lib/db';
 import { Product } from '@/models/Product';
 import { Category } from '@/models/Category';
 import { Brand } from '@/models/Brand';
+import { getLiveReviewStatsMap } from '@/lib/storefront-data';
 
 let cachedCategoryMap: Map<string, string> | null = null;
 let lastCatMapTime = 0;
@@ -112,6 +113,8 @@ export async function GET(req: NextRequest) {
     );
     const catMap = needsCatMap ? await getCategoryMap() : null;
 
+    const reviewStats = await getLiveReviewStatsMap((dbProducts || []).map((p: any) => p._id));
+
     const formattedProducts = (dbProducts || []).map((p: any) => {
       let catName = 'Footwear';
       if (typeof p.category === 'object' && p.category !== null && p.category.name) {
@@ -121,6 +124,7 @@ export async function GET(req: NextRequest) {
       } else if (p.subCategory) {
         catName = p.subCategory;
       }
+      const stats = reviewStats.get(String(p._id));
 
       return {
         ...p,
@@ -129,6 +133,8 @@ export async function GET(req: NextRequest) {
         categoryDetails: typeof p.category === 'object' ? p.category : null,
         brand: typeof p.brand === 'object' && p.brand !== null ? (p.brand.name || 'SERCHER') : (p.brand || 'SERCHER'),
         brandDetails: typeof p.brand === 'object' ? p.brand : null,
+        rating: stats ? stats.rating : 0,
+        reviewsCount: stats ? stats.reviewsCount : 0,
       };
     });
 
