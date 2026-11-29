@@ -576,6 +576,12 @@ export default function CartPage() {
 
                       if (typeof window !== 'undefined') {
                         window.scrollTo(0, 0);
+                        // Persist applied coupon so checkout page picks it up
+                        if (appliedCoupon) {
+                          sessionStorage.setItem('appliedCoupon', JSON.stringify({ code: appliedCoupon.code, discountAmount }));
+                        } else {
+                          sessionStorage.removeItem('appliedCoupon');
+                        }
                       }
                       if (!isLoggedIn) {
                         router.push('/login?redirect=/checkout');

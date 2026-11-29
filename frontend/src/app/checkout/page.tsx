@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -125,6 +125,23 @@ export default function CheckoutPage() {
       })
       .catch(() => {});
   }, []);
+
+  // Auto-apply coupon carried over from cart page
+  const couponAutoApplied = useRef(false);
+  useEffect(() => {
+    if (couponAutoApplied.current || appliedCoupon || subtotal <= 0) return;
+    try {
+      const stored = sessionStorage.getItem('appliedCoupon');
+      if (stored) {
+        sessionStorage.removeItem('appliedCoupon');
+        const parsed = JSON.parse(stored);
+        if (parsed?.code) {
+          couponAutoApplied.current = true;
+          handleApplyCoupon(parsed.code);
+        }
+      }
+    } catch {}
+  }, [subtotal]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleApplyCoupon = async (codeToApply?: string) => {
     const target = (codeToApply || couponInput).trim().toUpperCase();
