@@ -103,9 +103,9 @@ export default function NewProductPage() {
   const [status, setStatus] = useState<'active' | 'draft' | 'archived'>('draft');
 
   // 2. Pricing & Inventory
-  const [price, setPrice] = useState('1999');
-  const [discountPercent, setDiscountPercent] = useState('30');
-  const [discountPrice, setDiscountPrice] = useState('1399');
+  const [price, setPrice] = useState('');
+  const [discountPercent, setDiscountPercent] = useState('0');
+  const [discountPrice, setDiscountPrice] = useState('0');
   const [stock, setStock] = useState('50');
   const [gst, setGst] = useState('12');
 
@@ -214,6 +214,8 @@ export default function NewProductPage() {
     if (numPrice > 0 && numPercent > 0) {
       const calculatedSale = Math.round(numPrice * (1 - numPercent / 100));
       setDiscountPrice(calculatedSale.toString());
+    } else {
+      setDiscountPrice('0');
     }
   };
 
@@ -221,13 +223,11 @@ export default function NewProductPage() {
     setDiscountPercent(val);
     const numPercent = Number(val);
     const numPrice = Number(price);
-    if (numPrice > 0) {
-      if (numPercent > 0) {
-        const calculatedSale = Math.round(numPrice * (1 - numPercent / 100));
-        setDiscountPrice(calculatedSale.toString());
-      } else {
-        setDiscountPrice('');
-      }
+    if (numPrice > 0 && numPercent > 0 && numPercent < 100) {
+      const calculatedSale = Math.round(numPrice * (1 - numPercent / 100));
+      setDiscountPrice(calculatedSale.toString());
+    } else {
+      setDiscountPrice('0');
     }
   };
 
@@ -238,8 +238,8 @@ export default function NewProductPage() {
     if (numPrice > 0 && numSale > 0 && numSale < numPrice) {
       const calculatedPercent = Math.round(((numPrice - numSale) / numPrice) * 100);
       setDiscountPercent(calculatedPercent.toString());
-    } else if (!val) {
-      setDiscountPercent('');
+    } else {
+      setDiscountPercent('0');
     }
   };
 
@@ -483,6 +483,16 @@ export default function NewProductPage() {
         stock: parsedStock > 0 ? Math.ceil(parsedStock / (selectedSizes.length || 1)) : 0,
       }));
 
+      const numPrice = Number(price);
+      if (!numPrice || numPrice <= 0) {
+        setError('Please enter a valid Regular Price / MRP.');
+        setActiveTab(2);
+        setLoading(false);
+        return;
+      }
+      const numSale = Number(discountPrice);
+      const validDiscountPrice = numSale > 0 && numSale < numPrice ? numSale : 0;
+
       const res = await fetch('/api/products', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -496,8 +506,8 @@ export default function NewProductPage() {
           itemType,
           description,
           features,
-          price: Number(price) || 1999,
-          discountPrice: discountPrice ? Number(discountPrice) : undefined,
+          price: numPrice,
+          discountPrice: validDiscountPrice,
           gst: Number(gst) || 12,
           stock: parsedStock,
           sizes: selectedSizes,
@@ -830,7 +840,7 @@ export default function NewProductPage() {
                   <input
                     type="number"
                     required
-                    placeholder="1999"
+                    placeholder="Enter MRP (e.g. 999)"
                     value={price}
                     onChange={(e) => handleRegularPriceChange(e.target.value)}
                     className="w-full bg-[#F7F7F7] border border-[#E5E5E5] rounded-lg px-3.5 py-2.5 text-xs text-slate-900 font-bold text-[#F37021] focus:outline-none focus:border-[#F37021]"
@@ -844,7 +854,7 @@ export default function NewProductPage() {
                       type="number"
                       min="0"
                       max="99"
-                      placeholder="30"
+                      placeholder="0"
                       value={discountPercent}
                       onChange={(e) => handlePercentChange(e.target.value)}
                       className="w-full bg-[#F7F7F7] border border-[#E5E5E5] rounded-lg pl-3.5 pr-8 py-2.5 text-xs text-slate-900 font-semibold focus:outline-none focus:border-[#F37021]"
@@ -857,7 +867,8 @@ export default function NewProductPage() {
                   <label className="block text-xs font-semibold text-slate-800 mb-1">Final Sale Price (₹)</label>
                   <input
                     type="number"
-                    placeholder="1399"
+                    min="0"
+                    placeholder="0 (Optional discount price)"
                     value={discountPrice}
                     onChange={(e) => handleSalePriceChange(e.target.value)}
                     className="w-full bg-[#F7F7F7] border border-[#E5E5E5] rounded-lg px-3.5 py-2.5 text-xs text-emerald-700 font-bold focus:outline-none focus:border-[#F37021]"
@@ -1855,9 +1866,9 @@ export default function NewProductPage() {
                       </p>
                       <div className="flex items-baseline gap-1.5 flex-shrink-0">
                         <span className="text-xs font-bold text-[#F37021]">
-                          ₹{discountPrice || price || 0}
+                          ₹{Number(discountPrice) > 0 && Number(discountPrice) < Number(price) ? discountPrice : (price || 0)}
                         </span>
-                        {discountPrice && Number(discountPrice) < Number(price) && (
+                        {Number(discountPrice) > 0 && Number(discountPrice) < Number(price) && (
                           <span className="text-[10px] text-slate-400 line-through">₹{price}</span>
                         )}
                       </div>
@@ -2211,7 +2222,9 @@ export default function NewProductPage() {
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-500 font-medium">Base Price:</span>
-                <span className="font-bold text-slate-900">₹{discountPrice || price || '0'}</span>
+                <span className="font-bold text-slate-900">
+                  ₹{Number(discountPrice) > 0 && Number(discountPrice) < Number(price) ? discountPrice : (price || '0')}
+                </span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-500 font-medium">Stock:</span>

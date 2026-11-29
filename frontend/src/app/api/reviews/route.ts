@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidateTag } from 'next/cache';
 import mongoose from 'mongoose';
 import { connectDB } from '@/lib/db';
 import { Review } from '@/models/Review';
 import { Product } from '@/models/Product';
 import { Order } from '@/models/Order';
 import { getUserSession } from '@/lib/auth';
+import { invalidateStorefrontCaches } from '@/lib/storefront-data';
 
 // GET /api/reviews?productId=xxx&email=yyy
 export async function GET(req: NextRequest) {
@@ -33,7 +35,7 @@ export async function GET(req: NextRequest) {
         if (p) {
           query.product = p._id;
         } else {
-          return NextResponse.json({ success: true, reviews: [], avgRating: 4.8, count: 0 });
+          return NextResponse.json({ success: true, reviews: [], avgRating: 0, count: 0 });
         }
       }
     }
@@ -42,7 +44,7 @@ export async function GET(req: NextRequest) {
 
     const avgRating = reviews.length
       ? Math.round((reviews.reduce((s: number, r: any) => s + r.rating, 0) / reviews.length) * 10) / 10
-      : 4.8;
+      : 0;
 
     return NextResponse.json({ success: true, reviews, avgRating, count: reviews.length });
   } catch (err: any) {
@@ -133,6 +135,12 @@ export async function POST(req: NextRequest) {
           rating: Math.round(avg * 10) / 10,
           reviewsCount: allReviews.length,
         });
+        invalidateStorefrontCaches();
+        try {
+          revalidateTag('product-detail');
+        } catch {
+          // ignore if outside revalidation context
+        }
       } catch (e) {
         console.warn('Product rating update warning:', e);
       }

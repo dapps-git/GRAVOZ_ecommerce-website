@@ -104,7 +104,7 @@ const EMPTY_PRODUCT: ProductDetails = {
   brand: '',
   price: 0,
   originalPrice: 0,
-  rating: 5.0,
+  rating: 0,
   reviewsCount: 0,
   targetAudience: '',
   subCategory: '',
@@ -210,7 +210,7 @@ function getInitialVariantSelections(p?: any) {
 export default function ProductDetailClient({
   initialProduct = null,
   initialReviews = [],
-  initialAvgRating = 5.0,
+  initialAvgRating = 0,
   initialAddons = [],
   hasServerData = false,
 }: ProductDetailClientProps = {}) {
@@ -260,7 +260,7 @@ export default function ProductDetailClient({
 
   // Reviews State (100% dynamic from DB)
   const [reviews, setReviews] = useState<any[]>(hasServerData ? initialReviews : []);
-  const [avgRating, setAvgRating] = useState<number>(hasServerData ? initialAvgRating : 5.0);
+  const [avgRating, setAvgRating] = useState<number>(hasServerData ? initialAvgRating : 0);
   const [isReviewFormOpen, setIsReviewFormOpen] = useState<boolean>(false);
   const [reviewName, setReviewName] = useState<string>('');
   const [reviewEmail, setReviewEmail] = useState<string>('');
@@ -1016,16 +1016,26 @@ export default function ProductDetailClient({
                     </span>
                   )}
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center gap-0.5">
-                    {[...Array(5)].map((_, i) => (
-                      <Star key={i} className="w-3.5 h-3.5 text-[#F37021] fill-[#F37021]" strokeWidth={1.5} />
-                    ))}
+                {reviews.length > 0 && (
+                  <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-0.5">
+                      {[...Array(5)].map((_, i) => (
+                        <Star
+                          key={i}
+                          className={`w-3.5 h-3.5 ${
+                            i < Math.min(5, Math.max(1, Math.round(Number(avgRating))))
+                              ? 'text-[#F37021] fill-[#F37021]'
+                              : 'text-slate-200 fill-slate-200'
+                          }`}
+                          strokeWidth={1.5}
+                        />
+                      ))}
+                    </div>
+                    <span className="text-[13px] text-[#555555] font-normal">
+                      {Number(avgRating).toFixed(1)} ({reviews.length} {reviews.length === 1 ? 'review' : 'reviews'})
+                    </span>
                   </div>
-                  <span className="text-[13px] text-[#555555] font-normal">
-                    4.6 ({product.reviewsCount || 128} reviews)
-                  </span>
-                </div>
+                )}
               </div>
 
               {/* Price Line (Price 28–32px SemiBold 600) */}
@@ -1734,7 +1744,7 @@ export default function ProductDetailClient({
                     <Star
                       key={i}
                       className={`w-3.5 h-3.5 ${
-                        i < Math.round(Number(avgRating) || 5)
+                        reviews.length > 0 && i < Math.min(5, Math.max(1, Math.round(Number(avgRating))))
                           ? 'text-[#F37021] fill-[#F37021]'
                           : 'text-slate-200'
                       }`}

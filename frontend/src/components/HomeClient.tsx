@@ -10,8 +10,8 @@ import DynamicProductSection from '@/components/DynamicProductSection';
 import CuratedShowcaseSection from '@/components/CuratedShowcaseSection';
 import DuoSpotlightSection from '@/components/DuoSpotlightSection';
 import PaginationBar from '@/components/PaginationBar';
-import { ArrowRight, ChevronLeft, ChevronRight, Star, Truck, ShieldCheck, Leaf, Globe, Heart } from 'lucide-react';
-import { getProductRating } from '@/lib/ratingUtils';
+import ProductRatingRow from '@/components/ProductRatingRow';
+import { ArrowRight, ChevronLeft, ChevronRight, Truck, ShieldCheck, Leaf, Globe, Heart } from 'lucide-react';
 import { useWishlist } from '@/context/WishlistContext';
 import { optimizeCloudinaryUrl, isDirectCdnUrl } from '@/lib/cloudinaryUrl';
 
@@ -76,14 +76,17 @@ function mapProductToItem(p: any, idx: number): ProductItem {
   if (imgs.length === 0 && mainImg) {
     imgs.push(mainImg);
   }
+  const mrp = Number(p.price || 0);
+  const disc = Number(p.discountPrice || 0);
+  const hasDisc = disc > 0 && disc < mrp;
   return {
     id: p._id || `p${idx + 1}`,
     brand: typeof p.brand === 'object' && p.brand !== null ? p.brand.name : (p.brand || 'SERCHER'),
     title: p.name || p.title || '',
-    price: p.discountPrice || p.price || 0,
-    originalPrice: p.price || p.originalPrice || 0,
-    rating: p.rating ?? 5.0,
-    reviewsCount: p.reviewsCount ?? 0,
+    price: hasDisc ? disc : mrp,
+    originalPrice: hasDisc ? mrp : 0,
+    rating: Number(p.rating || 0),
+    reviewsCount: Number(p.reviewsCount || 0),
     imageUrl: mainImg,
     images: imgs,
     href: `/products/${p.slug || p._id}`,
@@ -192,16 +195,8 @@ function AnimatedProductCard({
           {product.title}
         </h3>
 
-        {(() => {
-          const { rating, reviewsCount } = getProductRating(product);
-          return (
-            <div className="flex items-center gap-1 text-[10px] sm:text-[11px] text-slate-500 font-normal">
-              <Star className="w-3.5 h-3.5 text-[#F37021] fill-[#F37021]" strokeWidth={1.5} />
-              <span className="font-normal text-slate-700">{rating.toFixed(1)}</span>
-              <span className="text-slate-400 font-light">({reviewsCount})</span>
-            </div>
-          );
-        })()}
+        {/* Real Dynamic Star Rating */}
+        <ProductRatingRow rating={product.rating} reviewsCount={product.reviewsCount} />
 
         <div className="flex items-baseline gap-1.5 pt-0.5">
           <span className="text-xs sm:text-sm font-medium text-[#F37021]">
@@ -403,20 +398,26 @@ export default function HomeClient({ initialData }: { initialData: HomeInitialDa
   // Precomputed pool for RecommendationStrip so no second MongoDB hit happens on Homepage mount
   const initialRecommendationPool = useMemo(() => {
     if (!initialData.hasServerData) return undefined;
-    return (initialData.products || []).slice(0, 6).map((p: any) => ({
-      _id: String(p._id),
-      name: String(p.name || ''),
-      brand: p.brand,
-      price: Number(p.discountPrice || p.price || 0),
-      originalPrice: p.price ? Number(p.price) : undefined,
-      subCategory: p.subCategory,
-      targetAudience: p.targetAudience,
-      rating: p.rating,
-      colors: p.colors,
-      colorVariants: p.colorVariants,
-      images: Array.isArray(p.images) ? p.images : [],
-      noReturnRefundExchange: Boolean(p.noReturnRefundExchange),
-    }));
+    return (initialData.products || []).slice(0, 6).map((p: any) => {
+      const mrp = Number(p.price || 0);
+      const disc = Number(p.discountPrice || 0);
+      const hasDisc = disc > 0 && disc < mrp;
+      return {
+        _id: String(p._id),
+        name: String(p.name || ''),
+        brand: p.brand,
+        price: hasDisc ? disc : mrp,
+        originalPrice: hasDisc ? mrp : undefined,
+        subCategory: p.subCategory,
+        targetAudience: p.targetAudience,
+        rating: Number(p.rating || 0),
+        reviewsCount: Number(p.reviewsCount || 0),
+        colors: p.colors,
+        colorVariants: p.colorVariants,
+        images: Array.isArray(p.images) ? p.images : [],
+        noReturnRefundExchange: Boolean(p.noReturnRefundExchange),
+      };
+    });
   }, [initialData.hasServerData, initialData.products]);
 
   const initialFeaturedProducts = useMemo(() => {

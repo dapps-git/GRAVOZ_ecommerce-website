@@ -7,18 +7,16 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import PaginationBar from '@/components/PaginationBar';
+import ProductRatingRow from '@/components/ProductRatingRow';
 import {
-  Star,
   Heart,
   ChevronDown,
   ChevronUp,
   SlidersHorizontal,
-  ChevronLeft,
   ChevronRight,
   RotateCcw,
   X,
 } from 'lucide-react';
-import { getProductRating } from '@/lib/ratingUtils';
 import { optimizeCloudinaryUrl, isDirectCdnUrl } from '@/lib/cloudinaryUrl';
 
 export interface ProductItem {
@@ -170,19 +168,8 @@ function ListingProductCard({
           )}
         </div>
 
-        {/* Star Rating */}
-        {(() => {
-          const { rating, reviewsCount } = getProductRating(product);
-          return (
-            <div className="flex items-center gap-1 text-[10px] sm:text-[11px] text-slate-500 font-normal">
-              <Star className="w-3.5 h-3.5 text-[#F37021] fill-[#F37021]" strokeWidth={1.5} />
-              <span className="font-normal text-slate-700">{rating.toFixed(1)}</span>
-              <span className="text-slate-400 font-light">
-                ({reviewsCount})
-              </span>
-            </div>
-          );
-        })()}
+        {/* Real Dynamic Star Rating */}
+        <ProductRatingRow rating={product.rating} reviewsCount={product.reviewsCount} />
       </div>
     </Link>
   );
@@ -643,22 +630,15 @@ export default function ProductsClient({
 
         {/* Compact Header & Filter Bar */}
         <div className="flex items-center justify-between gap-2 border-b border-[#E5E5E5] pb-2 pt-0.5">
-          <div className="min-w-0 flex items-center gap-2">
-            <h1 className="text-xs sm:text-sm font-semibold tracking-wide text-[#111111] uppercase truncate">
-              {pageTitle}
-            </h1>
-            {!loading && (
-              <span className="px-2 py-0.5 rounded-full bg-white border border-[#E5E5E5] text-[10px] font-semibold text-[#F37021] whitespace-nowrap">
-                {filteredProducts.length} {filteredProducts.length === 1 ? 'Product' : 'Products'}
-              </span>
-            )}
-          </div>
+          <h1 className="min-w-0 text-xs sm:text-sm font-semibold tracking-wide text-[#111111] uppercase truncate">
+            {pageTitle}
+          </h1>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+          <div className="flex items-center gap-1.5 flex-shrink-0">
             <button
               type="button"
               onClick={() => setIsFilterDrawerOpen(true)}
-              className="py-1 px-2.5 sm:px-3 bg-white border border-[#E5E5E5] rounded-md text-[11px] font-medium text-slate-700 flex items-center gap-1.5 shadow-2xs hover:border-[#F37021] hover:text-[#F37021] transition-colors cursor-pointer"
+              className="py-1 px-2 sm:px-2.5 bg-white border border-[#E5E5E5] rounded-md text-[10px] sm:text-[11px] font-medium text-slate-700 flex items-center gap-1 shadow-2xs hover:border-[#F37021] hover:text-[#F37021] transition-colors cursor-pointer whitespace-nowrap"
             >
               <SlidersHorizontal className="w-3 h-3 text-slate-600" />
               <span className="tracking-wide">Filter</span>
@@ -671,17 +651,18 @@ export default function ProductsClient({
 
             <div className="relative">
               <select
+                aria-label="Sort products"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="appearance-none bg-white border border-[#E5E5E5] rounded-md pl-2.5 pr-6 py-1 text-[11px] font-medium text-slate-700 focus:outline-none focus:border-[#F37021] shadow-2xs cursor-pointer"
+                className="appearance-none bg-white border border-[#E5E5E5] rounded-md pl-2 pr-5 py-1 text-[10px] sm:text-[11px] font-medium text-slate-700 focus:outline-none focus:border-[#F37021] shadow-2xs cursor-pointer max-w-[105px] sm:max-w-none truncate"
               >
-                <option value="popularity">Sort: Popularity</option>
-                <option value="newest">Sort: Newest</option>
-                <option value="price_low">Price: Low to High</option>
-                <option value="price_high">Price: High to Low</option>
-                <option value="rating">Rating</option>
+                <option value="popularity">Popular</option>
+                <option value="newest">Newest</option>
+                <option value="price_low">Price: Low-High</option>
+                <option value="price_high">Price: High-Low</option>
+                <option value="rating">Top Rated</option>
               </select>
-              <ChevronDown className="w-3 h-3 text-slate-400 absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <ChevronDown className="w-2.5 h-2.5 text-slate-400 absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
           </div>
         </div>
@@ -793,13 +774,13 @@ export default function ProductsClient({
 
         {/* Right-Side Slide-Over Filter Modal Drawer */}
         {isFilterDrawerOpen && (
-          <div className="fixed inset-0 z-50 flex justify-end">
+          <div className="fixed inset-0 z-[70] flex justify-end">
             <div
               className="fixed inset-0 bg-black/40 backdrop-blur-xs transition-opacity animate-in fade-in duration-300"
               onClick={() => setIsFilterDrawerOpen(false)}
             />
 
-            <div className="relative w-full max-w-[340px] sm:max-w-[380px] bg-white h-full shadow-2xl z-10 flex flex-col justify-between overflow-hidden animate-in slide-in-from-right duration-300">
+            <div className="relative w-full max-w-[340px] sm:max-w-[380px] bg-white h-dvh max-h-dvh shadow-2xl z-10 flex flex-col justify-between overflow-hidden animate-in slide-in-from-right duration-300">
               <div className="flex items-center justify-between px-6 py-4 border-b border-[#E5E5E5] bg-white">
                 <h2 className="text-sm sm:text-base font-bold text-[#111111] uppercase tracking-wider">
                   FILTER BY
@@ -995,18 +976,18 @@ export default function ProductsClient({
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 px-6 py-4 border-t border-[#E5E5E5] bg-white">
+              <div className="flex items-center gap-3 px-5 sm:px-6 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-[#E5E5E5] bg-white shrink-0">
                 <button
                   type="button"
                   onClick={resetAllFilters}
-                  className="flex-1 py-3 text-xs font-semibold uppercase tracking-wider text-slate-800 hover:text-[#F37021] transition-colors cursor-pointer border border-[#E5E5E5] bg-white text-center"
+                  className="flex-1 py-2.5 sm:py-3 rounded-md text-xs font-semibold uppercase tracking-wider text-slate-800 hover:text-[#F37021] transition-colors cursor-pointer border border-[#E5E5E5] bg-white text-center"
                 >
                   CLEAR ALL
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsFilterDrawerOpen(false)}
-                  className="flex-1 py-3 bg-[#F37021] hover:bg-[#D95B10] text-white text-xs font-semibold uppercase tracking-wider shadow-xs transition-colors cursor-pointer text-center"
+                  className="flex-1 py-2.5 sm:py-3 rounded-md bg-[#F37021] hover:bg-[#D95B10] text-white text-xs font-semibold uppercase tracking-wider shadow-xs transition-colors cursor-pointer text-center"
                 >
                   APPLY FILTERS
                 </button>

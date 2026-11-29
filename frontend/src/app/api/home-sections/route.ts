@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/db';
 import { HomeSection } from '@/models/HomeSection';
 import { Product } from '@/models/Product';
+import { getLiveReviewStatsMap } from '@/lib/storefront-data';
 
 // Map section key → product flag field
 const SECTION_FLAG_MAP: Record<string, string> = {
@@ -35,11 +36,17 @@ async function buildItemsFromProducts(flagField: string, limit = 10) {
       .limit(limit)
       .lean();
 
+    const reviewStats = await getLiveReviewStatsMap(products.map((p: any) => p._id));
+
     return products.map((p: any) => {
       const mainImg   = p.images?.[0]?.url   || '/products/placeholder.svg';
       const insetImg  = p.images?.[1]?.url   || p.images?.[0]?.url || '/products/placeholder.svg';
-      const price     = p.discountPrice ?? p.price;
-      const origPrice = p.price !== price ? p.price : undefined;
+      const mrp       = Number(p.price || 0);
+      const disc      = Number(p.discountPrice || 0);
+      const hasDisc   = disc > 0 && disc < mrp;
+      const price     = hasDisc ? disc : mrp;
+      const origPrice = hasDisc ? mrp : undefined;
+      const stats     = reviewStats.get(String(p._id));
 
       // Sizes mapping
       let sizes: Array<{ size: string; isAvailable: boolean }> = [];
@@ -85,6 +92,8 @@ async function buildItemsFromProducts(flagField: string, limit = 10) {
         colors,
         linkUrl:        `/products/${p._id}`,
         productId:      String(p._id),
+        rating:         stats ? stats.rating : 0,
+        reviewsCount:   stats ? stats.reviewsCount : 0,
         isAvailable:    p.stock > 0,
         displayOrder:   0,
       };

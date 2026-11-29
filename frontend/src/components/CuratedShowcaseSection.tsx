@@ -4,8 +4,8 @@ import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import ProductImage from '@/components/ProductImage';
-import { Heart, Star } from 'lucide-react';
-import { getProductRating } from '@/lib/ratingUtils';
+import ProductRatingRow from '@/components/ProductRatingRow';
+import { Heart } from 'lucide-react';
 import { useWishlist } from '@/context/WishlistContext';
 
 export interface ShowcaseCardColor {
@@ -31,6 +31,8 @@ export interface ShowcaseCardItem {
   colors?: ShowcaseCardColor[];
   linkUrl?: string;
   productId?: string;
+  rating?: number;
+  reviewsCount?: number;
   isAvailable?: boolean;
 }
 
@@ -260,19 +262,8 @@ function CuratedCardItem({
           {item.title}
         </h3>
 
-        {/* Star Rating */}
-        {(() => {
-          const { rating, reviewsCount } = getProductRating(item);
-          return (
-            <div className="flex items-center gap-1 text-[10px] sm:text-[11px] text-slate-500 font-normal">
-              <Star className="w-3.5 h-3.5 text-[#F37021] fill-[#F37021]" strokeWidth={1.5} />
-              <span className="font-normal text-slate-700">{rating.toFixed(1)}</span>
-              <span className="text-slate-400 font-light">
-                ({reviewsCount})
-              </span>
-            </div>
-          );
-        })()}
+        {/* Real Dynamic Star Rating */}
+        <ProductRatingRow rating={(item as any).rating} reviewsCount={(item as any).reviewsCount} />
 
         {/* Pricing with Discount */}
         <div className="flex items-baseline gap-1.5 pt-0.5">

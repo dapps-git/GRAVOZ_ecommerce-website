@@ -167,7 +167,7 @@ const ProductSchema = new Schema<IProduct>(
     badge: { type: String, default: '' },
     noReturnRefundExchange: { type: Boolean, default: false, index: true },
     status: { type: String, default: 'active', enum: ['active', 'draft', 'archived'], index: true },
-    rating: { type: Number, default: 5.0 },
+    rating: { type: Number, default: 0 },
     reviewsCount: { type: Number, default: 0 },
     spotlightSlot: { type: String, default: 'none' },
     featureInDuoSlot: { type: String, default: '' },
