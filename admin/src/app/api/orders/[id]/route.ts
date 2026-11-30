@@ -27,7 +27,7 @@ export async function PUT(req: NextRequest, props: { params: Promise<{ id: strin
     const params = await props.params;
     await connectDB();
     const body = await req.json();
-    const { orderStatus, paymentStatus, location, note, estimatedDelivery } = body;
+    const { orderStatus, paymentStatus, location, note, estimatedDelivery, cancellationReason } = body;
 
     const existingOrder = await Order.findById(params.id);
     if (!existingOrder) {
@@ -94,17 +94,24 @@ export async function PUT(req: NextRequest, props: { params: Promise<{ id: strin
       }
     }
     if (location !== undefined && location.trim()) existingOrder.currentLocation = location.trim();
+    if (orderStatus === 'cancelled' && typeof cancellationReason === 'string' && cancellationReason.trim()) {
+      existingOrder.cancellationReason = cancellationReason.trim();
+    }
     if (estimatedDelivery !== undefined) {
       existingOrder.estimatedDelivery = estimatedDelivery ? new Date(estimatedDelivery) : undefined;
     }
 
     if (orderStatus) {
       if (!existingOrder.statusHistory) existingOrder.statusHistory = [];
+      const fallbackNote =
+        orderStatus === 'cancelled' && typeof cancellationReason === 'string' && cancellationReason.trim()
+          ? `Cancelled: ${cancellationReason.trim()}`
+          : `Status updated to ${orderStatus}`;
       existingOrder.statusHistory.push({
         status: orderStatus,
         timestamp: new Date(),
         location: location ? location.trim() : (existingOrder.currentLocation || ''),
-        note: note ? note.trim() : `Status updated to ${orderStatus}`,
+        note: note ? note.trim() : fallbackNote,
       });
     }
 
@@ -124,7 +131,7 @@ export async function PUT(req: NextRequest, props: { params: Promise<{ id: strin
         await syncAffiliateCommissionOnOrderStatusChange(existingOrder._id, {
           orderStatus: existingOrder.orderStatus,
           paymentStatus: existingOrder.paymentStatus,
-          reason: note || `Admin updated order status to ${orderStatus}`,
+          reason: note || cancellationReason || `Admin updated order status to ${orderStatus}`,
         });
       } catch (affErr) {
         console.error('Affiliate sync error in admin order PUT:', affErr);

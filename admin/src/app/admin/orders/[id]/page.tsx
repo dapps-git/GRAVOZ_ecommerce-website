@@ -73,6 +73,7 @@ interface OrderDetail {
     rejectionReason?: string;
   };
   estimatedDelivery?: string;
+  cancellationReason?: string;
   createdAt: string;
 }
 
@@ -87,6 +88,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   const [locationInput, setLocationInput] = useState('');
   const [statusNote, setStatusNote] = useState('');
   const [approxDeliveryDate, setApproxDeliveryDate] = useState('');
+  const [cancellationReason, setCancellationReason] = useState('');
   const [updateSuccessMsg, setUpdateSuccessMsg] = useState('');
 
   // Refund Confirmation Modal State
@@ -103,6 +105,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
           setOrder(data);
           setSelectedStatus(data.orderStatus || 'ordered');
           setLocationInput(data.currentLocation || '');
+          setCancellationReason(data.cancellationReason || '');
           if (data.estimatedDelivery) {
             const d = new Date(data.estimatedDelivery);
             if (!isNaN(d.getTime())) {
@@ -154,6 +157,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
           location: locationInput.trim(),
           note: statusNote.trim(),
           estimatedDelivery: approxDeliveryDate || null,
+          cancellationReason: selectedStatus === 'cancelled' ? cancellationReason.trim() : undefined,
         }),
       });
 
@@ -276,6 +280,11 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
           <p className="text-xs text-slate-500 mt-1 font-normal">
             Placed on {new Date(order.createdAt).toLocaleString('en-IN')} via {order.paymentMethod || 'COD'}
           </p>
+          {order.cancellationReason && (
+            <p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1 mt-2 inline-block font-medium">
+              Cancellation Reason: {order.cancellationReason}
+            </p>
+          )}
         </div>
       </div>
 
@@ -296,7 +305,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
         </div>
 
         <form onSubmit={handleUpdateStatusAndLocation} className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-          <div className={`${selectedStatus === 'shipped' ? 'sm:col-span-3' : 'sm:col-span-4'} space-y-1`}>
+          <div className={`${selectedStatus === 'shipped' || selectedStatus === 'cancelled' ? 'sm:col-span-3' : 'sm:col-span-4'} space-y-1`}>
             <label className="block text-[11px] font-semibold text-slate-700">Order Status *</label>
             <select
               value={selectedStatus}
@@ -339,7 +348,29 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             </div>
           )}
 
-          <div className={`${selectedStatus === 'shipped' ? 'sm:col-span-3' : 'sm:col-span-4'} space-y-1`}>
+          {selectedStatus === 'cancelled' && (
+            <div className="sm:col-span-3 space-y-1 animate-in fade-in duration-200">
+              <label className="block text-[11px] font-bold text-rose-700">
+                Cancellation Reason
+              </label>
+              <select
+                value={cancellationReason}
+                disabled={updating}
+                onChange={(e) => setCancellationReason(e.target.value)}
+                className="w-full bg-rose-50 border border-rose-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-rose-500"
+              >
+                <option value="">Select reason...</option>
+                <option value="Customer requested cancellation">Customer requested cancellation</option>
+                <option value="Out of stock / Inventory unavailable">Out of stock / Inventory unavailable</option>
+                <option value="Payment / Razorpay issue">Payment / Razorpay issue</option>
+                <option value="Duplicate order">Duplicate order</option>
+                <option value="Incorrect shipping address">Incorrect shipping address</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          )}
+
+          <div className={`${selectedStatus === 'shipped' || selectedStatus === 'cancelled' ? 'sm:col-span-3' : 'sm:col-span-4'} space-y-1`}>
             <label className="block text-[11px] font-semibold text-slate-700">
               Current Location (Hub / City / Facility)
             </label>
@@ -353,7 +384,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             />
           </div>
 
-          <div className={`${selectedStatus === 'shipped' ? 'sm:col-span-2' : 'sm:col-span-3'} space-y-1`}>
+          <div className={`${selectedStatus === 'shipped' || selectedStatus === 'cancelled' ? 'sm:col-span-2' : 'sm:col-span-3'} space-y-1`}>
             <label className="block text-[11px] font-semibold text-slate-700">
               Tracking Remarks (Optional)
             </label>

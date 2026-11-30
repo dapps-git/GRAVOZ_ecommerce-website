@@ -117,6 +117,7 @@ export interface IOrder extends Document {
   razorpaySignature?: string;
   paymentDetails?: any;
   notes?: string;
+  cancellationReason?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -271,6 +272,7 @@ const OrderSchema: Schema<IOrder> = new Schema(
     razorpaySignature: { type: String, default: '' },
     paymentDetails: { type: Schema.Types.Mixed, default: {} },
     notes: { type: String },
+    cancellationReason: { type: String, default: '' },
   },
   { timestamps: true }
 );
