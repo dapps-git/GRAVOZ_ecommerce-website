@@ -337,7 +337,13 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
 
           // Variants
           if (Array.isArray(p.colorVariants) && p.colorVariants.length > 0) {
-            setColorVariants(p.colorVariants);
+            // Ensure every variant has a unique id (guards against old DB records without id)
+            setColorVariants(
+              p.colorVariants.map((v: ColorVariantItem, idx: number) => ({
+                ...v,
+                id: v.id || `var-${idx}-${Date.now()}`,
+              }))
+            );
           } else if (Array.isArray(p.colors) && p.colors.length > 0) {
             setColorVariants(
               p.colors.map((c: string, idx: number) => ({
@@ -986,7 +992,7 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
 
                 return (
                   <div
-                    key={variant.id || index}
+                  key={variant.id}
                     className="bg-white rounded-2xl border border-[#E5E5E5] overflow-hidden shadow-2xs"
                   >
                     <div className="flex items-center justify-between p-3.5 bg-white border-b border-[#EEEEEE]">
